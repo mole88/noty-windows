@@ -468,16 +468,17 @@ public sealed class LibraryWindow : Window
         _save = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         _save.Tick += (_, _) =>
         {
-            _save?.Stop();
-            _save = null;
             Flush();
         };
         _save.Start();
     }
 
+    /// Writes only what was typed here. The same note may have been edited in the
+    /// deck since it was loaded, and saving regardless would put the old text back.
     private void Flush()
     {
-        _save?.Stop();
+        if (_save is null) return;
+        _save.Stop();
         _save = null;
         if (_selectedId is { } id) NoteStore.Shared.UpdateBody(id, _detail.Text);
     }
