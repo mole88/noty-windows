@@ -391,6 +391,7 @@ public sealed class NoteEditorControl : Grid
     public void RefreshChrome(Note note)
     {
         _note = note;
+        TakeOutsideEdit(note);
         _headerTitle.Text = note.DisplayTitle;
         _gutterLabel.Text = note.DisplayTitle.ToUpperInvariant();
         if (_pinGlyph is not null)
@@ -471,6 +472,15 @@ public sealed class NoteEditorControl : Grid
         _save.Start();
     }
 
+    /// The note was changed somewhere else, such as All Notes. With nothing of its own
+    /// waiting to be saved, the sheet shows that text rather than its older copy.
+    private void TakeOutsideEdit(Note note)
+    {
+        if (_save is not null) return;
+        var body = string.Join("\n", note.Body.Split('\n').Select(l => l.TrimEnd('\r')));
+        if (body != _text.PlainText) _text.Load(note.Body, _pal, _appliedSize);
+    }
+
     private void UpdateSavedLabel()
     {
         _savedLabelTimer.Stop();
@@ -505,9 +515,13 @@ public sealed class NoteEditorControl : Grid
         _savedLabelTimer.Start();
     }
 
+    internal string TextForTests => _text.PlainText;
+
+    /// Writes only what was typed here — see TakeOutsideEdit.
     public void Flush()
     {
-        _save?.Stop();
+        if (_save is null) return;
+        _save.Stop();
         _save = null;
         NoteStore.Shared.UpdateBody(_note.Id, _text.PlainText);
     }

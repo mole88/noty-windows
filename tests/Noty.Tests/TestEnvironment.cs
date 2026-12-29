@@ -26,7 +26,14 @@ public sealed class TestEnvironment
     {
         SqliteConnection.ClearAllPools();
         Environment.SetEnvironmentVariable("NOTY_DATA_DIR", null);
-        if (_root is not null && Directory.Exists(_root))
+        if (_root is null || !Directory.Exists(_root)) return;
+        try
+        {
             Directory.Delete(_root, recursive: true);
+        }
+        catch (IOException)
+        {
+            // NoteStore.Shared keeps its database open for the life of the process.
+        }
     }
 }
